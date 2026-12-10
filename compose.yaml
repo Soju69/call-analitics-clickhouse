@@ -1,0 +1,21 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8-ubuntu
+    environment:
+      CLICKHOUSE_DB: call_demo
+      CLICKHOUSE_USER: demo
+      CLICKHOUSE_PASSWORD: demo-local-only
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - data:/var/lib/clickhouse
+      - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "demo", "--password", "demo-local-only", "--query", "SELECT throwIf(count() != 122880) FROM call_demo.calls"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+volumes:
+  data:
